@@ -100,12 +100,12 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
+      # Se descarga el ejecutable oficial de Snyk (no se usa npm install,
+      # asi no se ejecutan scripts de instalacion de terceros)
       - name: Instalar Snyk CLI
-        run: npm install -g snyk
+        run: |
+          curl -fsSL https://static.snyk.io/cli/latest/snyk-linux -o snyk
+          chmod +x snyk
 
       - name: Resolver dependencias
         run: |
@@ -115,7 +115,7 @@ jobs:
       - name: Escanear dependencias
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        run: snyk test --file=pom.xml --severity-threshold=high --json-file-output=snyk-report.json
+        run: ./snyk test --file=pom.xml --severity-threshold=high --json-file-output=snyk-report.json
 
       - name: Guardar reporte de Snyk
         if: always()
