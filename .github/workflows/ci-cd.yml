@@ -101,10 +101,11 @@ jobs:
           cache: maven
 
       # Se descarga el ejecutable oficial de Snyk (no se usa npm install,
-      # asi no se ejecutan scripts de instalacion de terceros)
+      # asi no se ejecutan scripts de instalacion de terceros).
+      # --proto =https: curl solo acepta HTTPS, incluso si hay redirecciones
       - name: Instalar Snyk CLI
         run: |
-          curl -fsSL https://static.snyk.io/cli/latest/snyk-linux -o snyk
+          curl --proto '=https' --tlsv1.2 -fsSL https://static.snyk.io/cli/latest/snyk-linux -o snyk
           chmod +x snyk
 
       - name: Resolver dependencias
