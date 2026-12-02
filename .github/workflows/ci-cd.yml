@@ -1,13 +1,13 @@
 # ============================================================
 # Pipeline CI/CD de ms-vehiculos (GitHub Actions)
-# EV2: pruebas (IE2), calidad y seguridad (IE3)
+# EV2: pruebas (IE2), calidad y seguridad (IE3), imagen Docker (IE1)
 # Si una etapa falla, las siguientes NO se ejecutan.
 # ============================================================
 name: CI-CD ms-vehiculos
 
 on:
   push:
-    branches: [develop]          # cada push a develop corre el pipeline
+    branches: [develop, main]    # cada push a develop o main corre el pipeline
   pull_request:
     branches: [main, develop]    # y cada Pull Request hacia main o develop
   workflow_dispatch:             # tambien se puede correr a mano
@@ -124,3 +124,68 @@ jobs:
         with:
           name: reporte-snyk
           path: snyk-report.json
+
+  # ---------------------------------------------------------
+  # 4. Construye la imagen Docker, la escanea y la publica en Docker Hub
+  #    - Hadolint revisa buenas practicas del Dockerfile.
+  #    - Las pruebas corren DENTRO del contenedor (mvn verify en el Dockerfile).
+  #    - Trivy: si la imagen tiene vulnerabilidades CRITICAS, el pipeline se detiene.
+  #    - Solo se publica en push a develop o main (en un PR solo se construye).
+  #    - Trazabilidad: la etiqueta de la imagen es el SHA del commit.
+  # ---------------------------------------------------------
+  docker:
+    name: 4. Imagen Docker (Docker Hub)
+    needs: [sonarcloud, snyk]
+    if: always() && needs.sonarcloud.result != 'failure' && needs.snyk.result != 'failure' && needs.sonarcloud.result != 'cancelled' && needs.snyk.result != 'cancelled'
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.nombre.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar Dockerfile (Hadolint)
+        run: docker run --rm -i hadolint/hadolint < Dockerfile
+
+      - name: Definir nombre y etiquetas de la imagen
+        id: nombre
+        env:
+          DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          REPO="${DH_USER:-local}/ms-vehiculos"
+          echo "repo=$REPO" >> "$GITHUB_OUTPUT"
+          echo "image=$REPO:${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          # develop -> etiqueta "develop" | main -> etiqueta "latest"
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then echo "canal=latest" >> "$GITHUB_OUTPUT"; else echo "canal=develop" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Construir imagen (incluye pruebas unitarias)
+        run: |
+          docker build \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            -t "${{ steps.nombre.outputs.image }}" .
+
+      - name: Escanear imagen con Trivy (falla si hay CRITICAL)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image \
+            --exit-code 1 \
+            --severity CRITICAL \
+            --ignore-unfixed \
+            --no-progress \
+            "${{ steps.nombre.outputs.image }}"
+
+      - name: Iniciar sesion en Docker Hub
+        if: github.event_name == 'push'
+        env:
+          DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
+
+      - name: Publicar imagen en Docker Hub
+        if: github.event_name == 'push'
+        run: |
+          docker tag "${{ steps.nombre.outputs.image }}" "${{ steps.nombre.outputs.repo }}:${{ steps.nombre.outputs.canal }}"
+          docker push "${{ steps.nombre.outputs.image }}"
+          docker push "${{ steps.nombre.outputs.repo }}:${{ steps.nombre.outputs.canal }}"
+          echo "### Imagen publicada: ${{ steps.nombre.outputs.image }}" >> "$GITHUB_STEP_SUMMARY"
