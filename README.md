@@ -176,14 +176,16 @@ sin IA, según las indicaciones de la evaluación. Referencia: https://bibliotec
 > ✍️ **Esta sección la escribe el equipo, sin IA.**
 
 ### Justificación técnica (del equipo)
-_(Escribir: por qué eligieron Docker Compose en EC2, SonarCloud, Snyk y Trivy, y cómo
-eso asegura la calidad y la trazabilidad.)_
+### Docker Compose en EC2: Permite armar todos los servicios de forma funcional y aislada en una sola instancia, minimizando costos operativos frente a soluciones como clúesteres de Kubernetes
+SonarCloud: Garantiza la calidad y mantenimiento del código mediante análisis continúo, dejando un registro por cada commit.
+Snyk: Se encarga de proteger la cadena de suministro analizando las dependencias, en busca de vulnerabilidades conocidas y generando alertas antes de integrar cambios.
+Trivy: Escanea la imagen final del contenedor antes del despliegue, para así asegurar que el sistema operativo base y los paquetes estén libres de brechas de seguridad.
 
 ### Conclusión del equipo
-_(Escribir)_
+Logramos cumplir el objetivo, el pipeline logró probar, analizar, construir y desplegar solo. Un problema que detectó el pipeline fueron configurar Snyk, dado que muchas veces no registraba bien alguno de los secretos, ya sea por un espacio extra o una letra mal escrita, haciendo que los PullRequest fallaran o saltaran puntos importantes
+
 
 ### Reflexión de Diego Hernández
-_(Escribir: qué aprendiste y cuál fue tu aporte)_
+Aprendí que al hacer cambios en el Sonar, o en el mismo repositorio requiere prestar atención a detalles de lo que uno está haciendo, ya que un dato más ingresado, o un secreto mal escrito o saltado, este impedirá que funcione. Mi aporte fue la creación del repositorio, de las instancias, registrar las evidencias mediante capturas de pantalla, y correr el deploy de manera correcta. Además, resolví un error con la llave SSH ya que varias veces esta no me funcionaba, pero al final encontraba los errores y terminó funcionando todo bien.
 
 ### Reflexión de Jorge Abarca
-_(Escribir: qué aprendió y cuál fue su aporte)_
