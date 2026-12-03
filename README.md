@@ -66,9 +66,9 @@ La imagen se publica en **Docker Hub** (`<usuario>/ms-vehiculos`) con dos etique
 
 ## 4. Pruebas automatizadas (IE2)
 
-- **10 pruebas unitarias** (JUnit 5 + Mockito) sobre `VehiculoService`: listar, buscar por
-  id/patente, crear, actualizar, eliminar y los casos de error (vehículo inexistente,
-  patente duplicada).
+- **10 pruebas unitarias** (JUnit 5 + Mockito) sobre `VehiculoService`. Cubren los casos
+  críticos del CRUD: listar, buscar, crear, actualizar y eliminar, y los errores
+  (vehículo inexistente → 404, patente duplicada → 409).
 - **JaCoCo** mide la cobertura (≈ 82 % de líneas); el reporte queda como artefacto
   `reporte-jacoco` en cada ejecución y SonarCloud lo importa.
 - Las pruebas corren **dos veces**: en la etapa 1 del pipeline y dentro del contenedor al
@@ -90,8 +90,8 @@ La imagen se publica en **Docker Hub** (`<usuario>/ms-vehiculos`) con dos etique
 workflow. El pipeline se detuvo; se actualizó Spring Boot a 4.0.10 y springdoc a 3.2.1,
 y se cambió la instalación de Snyk por su binario oficial con HTTPS forzado.
 
-![Pipeline bloqueado por Snyk](docs/img/pipeline-bloqueado-snyk.png)
-![Quality Gate fallido](docs/img/sonarcloud-gate-fallido.png)
+![Pipeline bloqueado: Quality Gate fallido y checks en rojo](docs/img/pipeline-bloqueado-snyk.png)
+![Problemas de seguridad detectados por SonarCloud](docs/img/sonarcloud-issues-seguridad.png)
 
 **Escalabilidad y desempeño:** límites de CPU (0.75) y memoria (512 MB) por contenedor en
 Compose, JVM ajustada al límite de memoria, healthchecks y `restart: unless-stopped`.
@@ -150,7 +150,7 @@ pruebas y análisis pasó.
 | | |
 |---|---|
 | Pipeline completo | ![](docs/img/pipeline-5-etapas.png) |
-| Pruebas y cobertura | ![](docs/img/pruebas-cobertura.png) |
+| Pruebas, cobertura e imagen publicada | ![](docs/img/pipeline-resumen.png) |
 | SonarCloud | ![](docs/img/sonarcloud-passed.png) |
 | Snyk | ![](docs/img/snyk-ok.png) |
 | Trivy | ![](docs/img/trivy-ok.png) |
